@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PrefixFerry · 提示词缓存排程</title>
+    <style>
+      /* design.css */
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 42 42" width="39">
+            <rect width="42" height="42" rx="10" fill="#171c22" />
+            <path d="M7 10h28l-6 6H7ZM7 20h23l-6 6H7ZM7 30h11l-4 5H7Z" fill="#c3ff61" /></svg
+          >PrefixFerry
+        </div>
+        <span>提示词缓存排程</span>
+        <nav>
+          <button id="intro">输入格式</button><button id="open">载入 JSONL</button
+          ><input type="file" hidden id="file" accept=".jsonl,.ndjson" />
+          <button class="action" id="save">导出新队列 ↓</button>
+        </nav>
+      </header>
+      <div class="report">
+        <div>
+          <span>新计算的输入 token</span>
+          <div class="big"><del id="was"></del><i>→</i><b id="fresh"></b></div>
+        </div>
+        <div><span>相比原队列少算</span><strong id="gain"></strong></div>
+        <div><span>因果注意力计算对数</span><strong id="pairs"></strong></div>
+        <div><span>排程后前缀复用率</span><strong id="rate"></strong></div>
+      </div>
+      <div class="layout">
+        <section class="map">
+          <div class="top">
+            <h1>请求流向</h1>
+            <span id="batch"></span><button id="demo">恢复示例</button>
+          </div>
+          <div class="legend">
+            <span>原队列</span><span>新队列</span><span><i></i>复用 <i></i>新算</span>
+          </div>
+          <div id="scroll"><svg id="flow" role="group" aria-label="请求重排与新计算量"></svg></div>
+          <div id="detail"></div>
+        </section>
+        <aside>
+          <div class="top">
+            <h2>排程规则</h2>
+            <span>SINGLE SLOT</span>
+          </div>
+          <div id="objective">
+            <button id="tokens">少算 token</button><button id="work">少算注意力对</button>
+          </div>
+          <label for="d">单条最多移动 <output id="val"></output></label>
+          <input type="range" id="d" min="0" max="5" value="5" step="1" />
+          <div class="settings">
+            <label
+              >缓存前缀上限
+              <select id="cap">
+                <option>128</option>
+                <option>256</option>
+                <option>512</option>
+                <option>1024</option>
+                <option selected>2048</option>
+                <option>4096</option>
+                <option>8192</option>
+                <option>65536</option>
+              </select></label
+            >
+            <label
+              >缓存块长度<select id="size">
+                <option>1</option>
+                <option>8</option>
+                <option>16</option>
+                <option selected>32</option>
+                <option>64</option>
+                <option>128</option>
+                <option>256</option>
+              </select></label
+            >
+          </div>
+          <h3>放宽排队限制的收益</h3>
+          <div class="label">允许移动<span>需新算的 token</span></div>
+          <div id="frontier"></div>
+          <p id="explain"></p>
+          <button id="plan">下载还原索引与统计 ↓</button>
+        </aside>
+      </div>
+      <footer>
+        <span>仅比较上一条请求的完整块前缀。按序号限制位移，实际时间取决于推理引擎。</span
+        ><b>OFFLINE　/　KV CACHE</b>
+      </footer>
+      <dialog id="help">
+        <form method="dialog"><button>关闭 ×</button></form>
+        <h2>准备你的批次</h2>
+        <p>
+          每行一个 JSON 对象。先用实际模型的分词器及对话模板得到完整输入 ID。最多 256 行、合计 100 万个
+          token。
+        </p>
+        <pre>
+{"id":"a1","input_ids":[1,2,3,5],"stream":"A"}
+{"id":"b1","input_ids":[1,4,6],"fixed":true}
+{"id":"a2","input_ids":[1,2,3,7],"stream":"A"}</pre
+        >
+        <p>
+          <b>id</b> 为唯一字符串。相同非空 <b>stream</b> 的请求保持先后顺序。<b>fixed</b> 为 true
+          时原位不动。只有上一条与当前条的 <b>scope</b> 完全相同才计入复用。请用 scope
+          标记不同模型、适配器、上下文或不能共享的任务，省略时共用默认范围。
+        </p>
+        <p>
+          模型假设离线批次逐条执行，仅保留上一条输入开头的一段
+          KV，命中长度向下取整到完整块，且当前输入至少重算最后一个
+          token。假定分词、模型与位置处理一致，不计生成阶段、并发、缓存拷贝或网络开销。
+        </p>
+        <p>
+          下载的新队列保留每行原文及额外字段。按原顺序取结果时，第 i 条对应新结果数组的 restore[i]
+          项，索引从 0 开始。只重排相互独立或已明确先后关系的请求。
+        </p>
+        <button id="example">下载示例 JSONL</button>
+      </dialog>
+      <p id="notice" role="status"></p>
+    </main>
+    <script>
+      /* core.js */
+    </script>
+    <script>
+      /* app.js */
+    </script>
+  </body>
+</html>
